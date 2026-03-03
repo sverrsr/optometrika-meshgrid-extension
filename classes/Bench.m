@@ -321,11 +321,19 @@ classdef Bench < handle
             if nargin < 3
                 out_fl = 1; % exclude rays which miss elements of the bench
             end
+            backend = rt_backend();
+            fprintf( 'RT backend: %s (%s)\n', upper( backend.location ), backend.device_name );
+            rays_in = rays_in.syncToBuffers( backend.location );
+            fprintf( 'Ray buffers location: %s\n', upper( rays_in.bufferLocation() ) );
+
             rays( 1, self.cnt + 1 ) = Rays; % allocate cnt instances of Rays
             rays( 1 ) = rays_in;
             for i = 1 : self.cnt % loop through the optic system
+                rays( i ) = rays( i ).syncFromBuffers();
                 rays( i + 1 ) = rays( i ).interaction( self.elem{ i }, out_fl );
+                rays( i + 1 ) = rays( i + 1 ).syncToBuffers( backend.location );
             end
+            rays( end ) = rays( end ).syncFromBuffers();
         end
     end
     

@@ -59,3 +59,34 @@ example15.m: simulates a hexagonal array of spherical micro lenses
 example16.m: demonstrates STL export of various lenses
 
 example17.m: demonstrates a reflective free-surface gradient detector setup using a sinusoidal mirror profile, generates both ray-hit and continuous heat-map visualisations of the screen, and reports screen diagnostics/returns the raw data for further analysis
+
+## GPU array backend (optional)
+
+This fork now includes a minimal CPU/GPU buffer abstraction for ray-state arrays.
+
+- Runtime backend selection uses `USE_GPU_ARRAYS` environment variable.
+  - `USE_GPU_ARRAYS=1` requests GPU arrays (`gpuArray`) when available.
+  - otherwise tracing falls back to CPU arrays.
+- Backend and ray-buffer location are logged from `Bench.trace`.
+
+### Run with CPU arrays
+
+```matlab
+setenv( 'USE_GPU_ARRAYS', '0' );
+example1
+```
+
+### Run with GPU arrays
+
+```matlab
+setenv( 'USE_GPU_ARRAYS', '1' );
+example1
+```
+
+### CPU/GPU parity sample
+
+```matlab
+example_gpu_arrays_compare
+```
+
+The parity sample renders the same simple scene with CPU and GPU ray buffers and checks the output image difference against a tolerance.

@@ -101,6 +101,7 @@ classdef Rays
         att = [];       % a vector of ray attenuations
         color = [];   % color to draw the bundle rays
         cnt = 0;      % number of rays in the bundle
+        buffers = struct(); % optional CPU/GPU buffers mirroring ray state
     end
     
     methods            
@@ -316,6 +317,7 @@ classdef Rays
             end
             
             self.att = ones( self.cnt, 1 );
+            self = self.syncToBuffers( 'cpu' );
         end
         
             
@@ -852,10 +854,50 @@ classdef Rays
                 rays_out.r( miss, : ) = Inf;
             end
             rays_out.I( isnan( rays_out.I ) ) = 0;
+            rays_out = rays_out.syncToBuffers( self.bufferLocation() );
             %rays_out.I( rays_out.n( :, 1 ) < 0 ) = 0; % zero rays that point back to the source
         end
         
         
+
+        function self = syncToBuffers( self, location )
+            if nargin < 2 || isempty( location )
+                location = 'cpu';
+            end
+            self.buffers = rt_create_ray_buffers( self, location );
+        end
+
+        function self = syncFromBuffers( self )
+            if isempty( self.buffers ) || ~isfield( self.buffers, 'location' )
+                return;
+            end
+            if strcmpi( self.buffers.location, 'gpu' )
+                self.r = gather( self.buffers.r.data );
+                self.n = gather( self.buffers.n.data );
+                self.w = gather( self.buffers.w.data );
+                self.I = gather( self.buffers.I.data );
+                self.nrefr = gather( self.buffers.nrefr.data );
+                self.att = gather( self.buffers.att.data );
+                self.color = gather( self.buffers.color.data );
+            else
+                self.r = self.buffers.r.data;
+                self.n = self.buffers.n.data;
+                self.w = self.buffers.w.data;
+                self.I = self.buffers.I.data;
+                self.nrefr = self.buffers.nrefr.data;
+                self.att = self.buffers.att.data;
+                self.color = self.buffers.color.data;
+            end
+            self.cnt = size( self.r, 1 );
+        end
+
+        function loc = bufferLocation( self )
+            loc = 'cpu';
+            if ~isempty( self.buffers ) && isfield( self.buffers, 'location' )
+                loc = self.buffers.location;
+            end
+        end
+
         function rc = copy( self )
             rc = Rays;  % initialize the class instance
             rc.r = self.r; % a matrix of ray starting positions
@@ -866,6 +908,7 @@ classdef Rays
             rc.att = self.att;       % a vector of ray attenuations
             rc.color = self.color;   % color to draw the bundle rays
             rc.cnt = self.cnt;      % number of rays in the bundle
+            rc.buffers = self.buffers;
         end
         
         
@@ -879,6 +922,7 @@ classdef Rays
             self.att = [ self.att; rays.att ];
             self.color = [ self.color; rays.color ];
             self.cnt = self.cnt + rays.cnt;                
+            self = self.syncToBuffers( self.bufferLocation() );
         end
         
         function rays = subset( self, inds )
@@ -892,6 +936,7 @@ classdef Rays
             rays.att = self.att( inds, : );
             rays.color = self.color( inds, : );
             rays.cnt = length( inds );
+            rays = rays.syncToBuffers( self.bufferLocation() );
         end
         
         function self = truncate( self )
@@ -905,6 +950,7 @@ classdef Rays
             self.nrefr( ind, : ) = [];
             self.att( ind, : ) = [];
             self.cnt = self.cnt - sum( ind );
+            self = self.syncToBuffers( self.bufferLocation() );
         end
                             
         function [ av, dv, nrays ] = stat( self )
@@ -1037,5 +1083,4 @@ classdef Rays
         end
    end
 end
-
 
