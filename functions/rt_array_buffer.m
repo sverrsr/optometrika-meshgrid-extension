@@ -25,7 +25,12 @@ buf = struct();
 buf.location = lower( location );
 buf.element_type = element_type;
 buf.size = size( data );
-buf.stride = [ 1, cumprod( max( [ 1 size( data, 1:end-1 ) ], 1 ) ) ];
+dims = size( data );
+if numel( dims ) <= 1
+    buf.stride = 1;
+else
+    buf.stride = [ 1, cumprod( dims( 1 : end - 1 ) ) ];
+end
 buf.bytes = numel( data ) * rt_type_bytes( element_type );
 buf.mapped = mapped;
 buf.data = data;
