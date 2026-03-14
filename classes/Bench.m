@@ -322,9 +322,9 @@ classdef Bench < handle
                 out_fl = 1; % exclude rays which miss elements of the bench
             end
             backend = rt_backend();
-            fprintf( 'RT backend: %s (%s)\n', upper( backend.location ), backend.device_name );
+            %fprintf( 'RT backend: %s (%s)\n', upper( backend.location ), backend.device_name );
             rays_in = rays_in.syncToBuffers( backend.location );
-            fprintf( 'Ray buffers location: %s\n', upper( rays_in.bufferLocation() ) );
+            %fprintf( 'Ray buffers location: %s\n', upper( rays_in.bufferLocation() ) );
 
             rays( 1, self.cnt + 1 ) = Rays; % allocate cnt instances of Rays
             rays( 1 ) = rays_in;
